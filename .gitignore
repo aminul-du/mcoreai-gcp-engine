@@ -1,0 +1,3 @@
+eco-audit-*.log
+cloudflared/*.json
+.env

@@ -1,0 +1,5 @@
+[project]
+name = "mcore-py-engine"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = ["fastapi>=0.115.0", "uvicorn>=0.30.0"]

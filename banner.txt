@@ -1,0 +1,5 @@
+============================================================
+ [ MCORE SOVEREIGN BOX ]  |  MCore-FDR-AIS-001 (MCORE-FDR-AIS-001)
+ Engineering Intelligence for the World  )  Multi-Cloud: GCP-US | GCP-SG | AWS | OCI
+ WebCLI: http://127.0.0.1:3000  |  WS: ws://127.0.0.1:8080/ws  |  Py: :8001
+============================================================

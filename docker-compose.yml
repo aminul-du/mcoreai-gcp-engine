@@ -1,0 +1,26 @@
+services:
+  py-engine:
+    image: ghcr.io/astral-sh/uv:python3.14-bookworm-slim
+    working_dir: /app
+    volumes:
+      - ./services/py-engine:/app
+      - ./sovereign-config.json:/app/sovereign-config.json:ro
+    command: sh -c "uv run uvicorn main:app --host 0.0.0.0 --port 8001"
+    ports:
+      - "127.0.0.1:8001:8001"
+  rs-gateway:
+    image: rust:1.84-slim
+    working_dir: /app
+    volumes:
+      - ./services/rs-gateway:/app
+    command: cargo run --release
+    ports:
+      - "127.0.0.1:8080:8080"
+  webcli:
+    image: node:22-slim
+    working_dir: /app
+    volumes:
+      - ./apps/webcli:/app
+    command: sh -c "npm install && npm run dev"
+    ports:
+      - "127.0.0.1:3000:3000"
