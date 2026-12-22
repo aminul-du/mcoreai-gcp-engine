@@ -25,7 +25,16 @@ def _resolve_region() -> str:
     )
 
 
+DEMO_PROVIDERS = {
+    "/v1/demo/gemini": "gemini",
+    "/v1/demo/groq": "groq",
+}
+
+
 class Handler(BaseHTTPRequestHandler):
+    def _demo_enabled(self) -> bool:
+        return os.environ.get("MCORE_ENABLE_DEMO") == "1"
+
     def _build_payload(self) -> bytes:
         return json.dumps(
             {
@@ -47,6 +56,19 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(payload)
 
     def do_GET(self) -> None:
+        if self.path == "/v1/demo/cloudflare":
+            if not self._demo_enabled():
+                self._send_json(status=404, data={"error": "unknown route"})
+                return
+            self._send_json(data={
+                "provider": "cloudflare",
+                "mode": "demo",
+                "origin": "reachable",
+                "tunnel": "unverified",
+                "access": "unverified",
+                "worker": "unverified",
+            })
+            return
         # /health and existing routes share fast zero-provider JSON contract
         self._send_json(include_body=True)
 
@@ -54,7 +76,8 @@ class Handler(BaseHTTPRequestHandler):
         self._send_json(include_body=False)
 
     def do_POST(self) -> None:
-        if self.path != "/v1/generate":
+        demo_provider = DEMO_PROVIDERS.get(self.path)
+        if self.path != "/v1/generate" and not (demo_provider and self._demo_enabled()):
             self._send_json(status=404, data={"error": "unknown route"})
             return
         if self.headers.get_content_type() != "application/json":
@@ -63,7 +86,7 @@ class Handler(BaseHTTPRequestHandler):
 
         api_key = os.environ.get("GEMINI_API_KEY", "").strip()
         model = os.environ.get("GEMINI_MODEL", "").strip().removeprefix("models/")
-        if not api_key or not model:
+        if not demo_provider and (not api_key or not model):
             self._send_json(status=503, data={"error": "configure GEMINI_API_KEY and GEMINI_MODEL"})
             return
 
@@ -78,6 +101,15 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("missing prompt")
         except (ValueError, TimeoutError):
             self._send_json(status=400, data={"error": "expected a nonempty prompt in a small JSON body"})
+            return
+
+        if demo_provider:
+            self._send_json(data={
+                "provider": demo_provider,
+                "mode": "demo",
+                "model": f"{demo_provider}-demo",
+                "text": f"Local {demo_provider} demo response",
+            })
             return
 
         request = Request(
