@@ -17,7 +17,7 @@ curl -fsS http://127.0.0.1:18080/v1/generate \
   -d '{"prompt":"Reply with exactly OK."}'
 ```
 
-A successful generation returns the provider, model and response text. A health response verifies process availability independently of Gemini. Use `docker compose exec engine sh` for the development container terminal, `docker compose logs engine` for logs, and `docker compose down` to stop. The container runs as UID/GID 10001 with a read-only root filesystem and a temporary /tmp. Keep project changes in your host Git checkout or a separately managed workspace.
+A successful generation returns the provider, model and response text. A health response verifies process availability independently of Gemini. Open the MCore Bash terminal with `docker compose exec -w /workspace engine bash --rcfile /app/mcore.bashrc -i`. It prints the MCore identity and founder signature label. The label identifies the workspace and conveys no release attestation. The container runs as UID/GID 10001 with a read-only root filesystem, temporary /tmp, and a persistent local named volume at /workspace. Use `docker compose logs engine` for logs and `docker compose down` to stop. Keep cross-machine project changes in Git. The named volume is local to each Docker host.
 
 ## Reuse the image without rebuilding
 
@@ -32,3 +32,5 @@ docker compose up -d --no-build
 Docker selects the matching platform image under that index. For an approved AWS Linux host with Docker and Compose, use the same configuration and inject the host's own runtime credentials. Access the loopback service over an authorized private connection. Keep Git and the image registry as the handoff points between machines. The existing Google Artifact Registry release still requires its approved WIF setup. This runtime needs no Vertex setup.
 
 Keep provider keys out of Git, image layers and browser code. For shared hosting, place the inference endpoint behind authentication and access controls. Follow each provider's terms and project quotas.
+
+Git and the OpenSSH client are available in the shell. Use your own approved SSH identity and verified host keys for authorized destinations. Cloudflare Access, a web terminal, VPN profiles and backup targets require separate configuration for the actual hosts and accounts.

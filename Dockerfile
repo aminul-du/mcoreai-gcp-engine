@@ -9,13 +9,23 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     HOST=0.0.0.0 \
     TMPDIR=/tmp
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends bash ca-certificates git openssh-client \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd --gid 10001 mcoreai \
     && useradd --uid 10001 --gid 10001 --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin mcoreai
+
+RUN install -d -o 10001 -g 10001 /workspace
 
 WORKDIR /app
 
 COPY --chown=10001:10001 app.py /app/app.py
 COPY --chown=10001:10001 sovereign-config.json /app/sovereign-config.json
+
+COPY --chown=10001:10001 mcore.bashrc /app/mcore.bashrc
+
+RUN bash -n /app/mcore.bashrc
 
 USER 10001:10001
 

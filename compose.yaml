@@ -8,6 +8,8 @@ services:
       - GEMINI_MODEL
     ports:
       - "127.0.0.1:${MCORE_PORT:-18080}:8080"
+    volumes:
+      - workspace:/workspace
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64m
@@ -16,3 +18,6 @@ services:
     security_opt:
       - no-new-privileges:true
     stop_grace_period: 15s
+
+volumes:
+  workspace:
