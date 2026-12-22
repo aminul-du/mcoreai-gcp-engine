@@ -56,6 +56,21 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(payload)
 
     def do_GET(self) -> None:
+        if self.path == "/v1/demo/knowledge":
+            if not self._demo_enabled():
+                self._send_json(status=404, data={"error": "unknown route"})
+                return
+            self._send_json(data={
+                "mode": "demo",
+                "source": "local-fixture",
+                "documents": [{
+                    "id": "fixture-workspace-policy",
+                    "revision": "1",
+                    "title": "Workspace operating policy",
+                    "excerpt": "Start with read-only tools. Request approval for writes and deployment.",
+                }],
+            })
+            return
         if self.path == "/v1/demo/cloudflare":
             if not self._demo_enabled():
                 self._send_json(status=404, data={"error": "unknown route"})
