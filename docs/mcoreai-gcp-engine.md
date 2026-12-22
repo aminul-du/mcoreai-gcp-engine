@@ -12,6 +12,7 @@ MCore AI Panel and ShorbornoAI portable development workspace. Owner AIS · MCOR
 - [Evidence and related projects](#evidence)
 - [কাজের শুরু ও সিদ্ধান্তের ধারাবাহিকতা](#working-start)
 - [Codex-এর কাজের চেকলিস্ট](#codex-task-checklist)
+- [Local-first development and Cloudflare delivery](#unified-development)
 - [Maintain this library](#maintenance)
 
 **List of figures**
@@ -70,6 +71,8 @@ flowchart TD
 | R13 | Release checks for workflow/YAML/schema/GVK, Terraform/Kustomize/Kubernetes/RBAC, governance/OIDC, dependencies/licenses, SBOM and Cosign | Evidence must match the release commit. Apply only checks with corresponding assets. OCI publication previously stopped at missing WIF inputs. Signed digest and cloud rollout remain unverified. |
 | R14 | Blackbox TerminalWeb, compose startup, Wrangler identity, deploy script and MCoreOS domains | Related repository. Validate independently before importing source or treating deployment notes as completed work. dev1 hostname and live binding require confirmation. |
 | R15 | Digital library, dynamic ToC/LoF/LoT, cross-links and duplicate avoidance | This register owns the project documentation index. Earlier reports remain historical references. |
+| R16 | Local-first, Docker-first where appropriate, optional Goose, multivendor/multicloud and authenticated MCore MCP | Operating model documented. Validate optional Goose and live MCP access on an approved host. |
+| R17 | Cloudflare Worker GitHub Actions delivery, initial manual Wrangler deploy and tunnel evidence | Release requirements documented. Identify the owning Worker checkout, then implement and verify under existing deployment holds. |
 
 <a id="evidence"></a>
 ## Evidence and related projects
@@ -114,6 +117,19 @@ flowchart TD
 | T08 · Telemetry, API protection ও performance | R11–R12 | Live instrumentation, route rate limits, threshold evaluation, pgvector benchmark ও troubleshooting log বাকি। |
 | T09 · Build, publish ও rollout evidence | R13 | পুরোনো dual-arch build পাস। WIF, approved registry publication/signing, exact-digest deployment ও target health যাচাই বাকি। |
 | T10 · Blackbox cross-reference | R14 | কথোপকথনের নোট রেকর্ড হয়েছে। Blackbox-এর checkout, dev1 mapping ও deploy evidence আলাদা করে যাচাই বাকি। |
+| T11 · Unified local API, Goose and MCore MCP | R16 | Guidance recorded. Pins, tool permissions and end-to-end verification are pending. |
+| T12 · GitHub Actions Worker promotion and tunnel evidence | R17 | Design recorded. Workflow implementation and live verification are pending. |
+
+<a id="unified-development"></a>
+## Local-first development and Cloudflare delivery
+
+Develop and verify the engine API and health checks on loopback first. Use Docker Compose for reproducible services and tests, and host-native tools where they simplify local iteration. Keep provider and deployment settings outside the application contract so that models, cloud platforms and deployment targets remain replaceable. The core local bootstrap must work with optional providers and remote tools unavailable.
+
+Use [Goose Guides](https://goose-docs.ai/docs/category/guides/) as the upstream reference for an optional local coding agent. Capture supported provider configuration, reusable recipes, sessions, MCP roots, tool permissions, rate limits and local logging. Keep the agent workspace scoped and preserve existing human approval for writes, shell execution and deployment. Local execution of the agent can still use a remote model provider.
+
+For a new Worker, the initial development week may use manual `npx wrangler deploy` in the authorized Worker checkout, with the environment explicit and the commit and deployment recorded. Afterward make GitHub Actions the routine release path in the repository that owns the Worker. PRs validate with the lockfile and without deployment credentials. An approved release job uses a pinned Wrangler version, scoped credentials and an explicit environment. Record commit SHA, workflow run, Worker version/deployment ID, hostname, smoke-test result and rollback target. Keep `HOLD_CF_DO_DEPLOY` active until authorized. [Cloudflare Workers GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
+
+Track Cloudflare Tunnel connector health, DNS/Access, ingress and origin health alongside the Worker release record. The existing **`https://mcp.mcoreai.com/mcp`** Arena route is the MCP integration target to verify from the local workspace. Use a scoped MCP client and verify access denial, tool discovery and a benign read-only call. Record MCP and Worker versions independently of the tunnel connector. Current live route, client access and deployment behavior require target verification.
 
 <a id="maintenance"></a>
 ## Maintain this library
