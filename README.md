@@ -34,3 +34,5 @@ Docker selects the matching platform image under that index. For an approved AWS
 Keep provider keys out of Git, image layers and browser code. For shared hosting, place the inference endpoint behind authentication and access controls. Follow each provider's terms and project quotas.
 
 Git and the OpenSSH client are available in the shell. Use your own approved SSH identity and verified host keys for authorized destinations. Cloudflare Access, a web terminal, VPN profiles and backup targets require separate configuration for the actual hosts and accounts.
+
+Bash history is kept in the local workspace volume. Enter credentials through hidden prompts or an approved credential agent. For a host whose SSH identity and host key you have already provisioned, use `ssh user@host` to connect or `scp ./file user@host:/approved/path/` to transfer a file from the shell. Check service output with `docker compose logs engine` and restart the engine from the Docker host with `docker compose restart engine`.

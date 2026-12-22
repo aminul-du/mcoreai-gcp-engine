@@ -6,3 +6,12 @@ if [[ $- == *i* ]]; then
     export PS1='[MCore \w]\$ '
 fi
 export HOME=/workspace
+
+# Store terminal history in the persistent workspace.
+if [[ $- == *i* ]]; then
+    umask 077
+    HISTFILE=/workspace/.bash_history
+    HISTCONTROL=ignoreboth
+    shopt -s histappend
+    PROMPT_COMMAND+=( 'history -a' )
+fi
