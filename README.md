@@ -39,7 +39,7 @@ Bash history is kept in the local workspace volume. Enter credentials through hi
 
 ## Debian tooling and inbound SSH
 
-The image uses Debian 13.8 with Debian's AWS CLI, Google's Cloud CLI, iproute2 and iptables. The tools run in the container's Linux network namespace. The default service drops capabilities, so it can inspect interfaces but cannot change interfaces, VLANs or firewall rules. Configure host networking separately and test any separately authorized network-admin profile on its intended host.
+The Debian 13.8 image installs the runtime essentials for Python, Bash, Git and both SSH roles. Cloud and diagnostic packages are optional additions. The default engine drops capabilities. Installing networking tools does not grant permission to change interfaces, VLANs or firewall rules. Configure host networking separately and test any authorized network-admin profile on its intended host.
 
 Opt in to inbound SSH using an existing **public** authorized-keys file. The listener is published on the Docker host's loopback only. The SSH service stores its identity in a separate volume and shares the workspace with the engine. Password login, root login and SSH forwarding are disabled.
 
@@ -88,3 +88,33 @@ Use this connector only where every ingress origin on that named tunnel is reach
 4. On the destination, start the connector with `docker compose -f compose.yaml -f tunnel/compose.yaml up -d cloudflared`. Confirm the active connector and verify the same hostname through Cloudflare Access. If the destination fails, stop its connector before restarting the previous one.
 
 The public hostname follows the active Cloudflare connector. If multiple connectors for the same tunnel are active, Cloudflare can send traffic to more than one host. That is unsuitable for single-host workspace state. Verify the destination has the applicable project data before switching.
+
+
+## Optional operator packages
+
+The regular engine is read-only. Use a disposable root shell to try optional packages manually. After exiting, the disposable container is removed. To reuse those packages across machines, put the same apt commands in your own local derived Dockerfile instead of modifying the running engine.
+
+~~~bash
+docker compose build engine
+docker run --rm -it --user 0 --entrypoint /bin/bash shorbornoai-google-engine:dev
+
+# Inside the disposable shell
+apt-get update
+apt-get install -y --no-install-recommends \
+  awscli bind9-dnsutils curl iproute2 iptables iputils-ping \
+  net-tools netcat-openbsd openssl traceroute
+~~~
+
+For Google Cloud CLI, add Google's scoped APT key and repository inside the authorized shell:
+
+~~~bash
+apt-get install -y --no-install-recommends curl gpg
+curl -fsS https://packages.cloud.google.com/apt/doc/apt-key.gpg -o /tmp/google-cloud.gpg
+gpg --dearmor -o /usr/share/keyrings/google-cloud.gpg /tmp/google-cloud.gpg
+printf '%s\n' 'deb [signed-by=/usr/share/keyrings/google-cloud.gpg] https://packages.cloud.google.com/apt cloud-sdk main' \
+  > /etc/apt/sources.list.d/google-cloud-sdk.list
+apt-get update
+apt-get install -y --no-install-recommends google-cloud-cli
+~~~
+
+The SSH server and client already ship in the base. Cloudflare uses the separate vendor-provided connector image. Rust compiler, Cargo, and an AI coding CLI belong in a derived development image once versions are selected. A web terminal needs its own authenticated application.
