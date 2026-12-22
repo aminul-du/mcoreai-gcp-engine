@@ -55,7 +55,7 @@ jobs:
       - name: Verify UID/GID 10001:10001, read-only rootfs, /health, and SIGTERM
         run: |
           set -euo pipefail
-          CID="$(docker run -d --rm \
+          CID="$(docker run -d \
             --user 10001:10001 \
             --read-only \
             --tmpfs /tmp:rw,noexec,nosuid,size=64m \
@@ -66,18 +66,67 @@ jobs:
             -e TMPDIR=/tmp \
             -p 127.0.0.1:18080:8080 \
             mcore-engine:pr-smoke)"
-          cleanup() { docker rm -f "$CID" >/dev/null 2>&1 || true; }
-          trap cleanup EXIT
-          for _ in $(seq 1 25); do
+          dump_logs_and_cleanup() {
+            local rc=$?
+            if [[ $rc -ne 0 && -n "${CID:-}" ]]; then
+              echo "--- CONTAINER LOGS (on failure) ---" >&2
+              docker logs "$CID" 2>&1 || true
+            fi
+            if [[ -n "${CID:-}" ]]; then
+              docker rm -f "$CID" >/dev/null 2>&1 || true
+            fi
+            exit "$rc"
+          }
+          trap dump_logs_and_cleanup EXIT
+
+          HEALTH_OK=0
+          for _ in $(seq 1 30); do
             if curl -sf http://127.0.0.1:18080/health | grep -q '"status": "ok"'; then
+              HEALTH_OK=1
               break
             fi
             sleep 0.2
           done
-          curl -sf http://127.0.0.1:18080/health | grep -q '"status": "ok"'
-          docker exec "$CID" id | grep -q 'uid=10001.*gid=10001'
-          docker stop --time 15 "$CID" >/dev/null
-          docker logs "$CID" 2>&1 | grep -q 'shutdown complete'
+          if [[ "$HEALTH_OK" -ne 1 ]]; then
+            echo "FAIL [health]: GET /health did not return status ok on 127.0.0.1:18080" >&2
+            exit 1
+          fi
+          echo "PASS [health]"
+
+          ID_OUT="$(docker exec "$CID" id 2>&1)" || {
+            echo "FAIL [uid-gid]: docker exec id failed: ${ID_OUT}" >&2
+            exit 1
+          }
+          if ! echo "$ID_OUT" | grep -qE 'uid=10001([^0-9]|$).*gid=10001([^0-9]|$)'; then
+            echo "FAIL [uid-gid]: expected 10001:10001, got: ${ID_OUT}" >&2
+            exit 1
+          fi
+          echo "PASS [uid-gid]: ${ID_OUT}"
+
+          RO_ERR=""
+          if RO_ERR="$(docker exec "$CID" sh -c 'echo probe > /should_fail_ro 2>&1')"; then
+            echo "FAIL [readonly-rootfs]: write to / succeeded unexpectedly" >&2
+            exit 1
+          fi
+          echo "PASS [readonly-rootfs]: ${RO_ERR}"
+
+          docker stop --time 15 "$CID" >/dev/null || {
+            echo "FAIL [shutdown]: docker stop failed" >&2
+            exit 1
+          }
+          EXIT_CODE="$(docker inspect -f '{{.State.ExitCode}}' "$CID")"
+          if [[ "$EXIT_CODE" != "0" ]]; then
+            echo "FAIL [shutdown]: expected State.ExitCode=0, got ${EXIT_CODE}" >&2
+            exit 1
+          fi
+          LOGS_OUT="$(docker logs "$CID" 2>&1)"
+          if ! echo "$LOGS_OUT" | grep -q 'shutdown complete'; then
+            echo "FAIL [shutdown]: missing 'shutdown complete' in container logs" >&2
+            exit 1
+          fi
+          echo "PASS [shutdown]: State.ExitCode=0 and shutdown complete verified"
+          docker rm -f "$CID" >/dev/null 2>&1 || true
+          CID=""
 
   publish-multiarch-oci:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_image == true && inputs.image_ref != '' }}
