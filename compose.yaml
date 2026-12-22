@@ -6,6 +6,7 @@ services:
     environment:
       - GEMINI_API_KEY
       - GEMINI_MODEL
+      - MCORE_ENABLE_DEMO
     ports:
       - "127.0.0.1:${MCORE_PORT:-18080}:8080"
     volumes:
