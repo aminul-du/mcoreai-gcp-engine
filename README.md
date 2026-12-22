@@ -1,8 +1,32 @@
-# ShorbornoAI Google development container
+# MCore | ShorbornoAI Portable Workspace
 
-The same Dockerfile and Compose configuration run on Linux amd64 and arm64 hosts with Docker. The app exposes the existing health check and a Gemini Developer API endpoint. Use your own authorized Google AI Studio project key per machine or account. Runtime credentials travel separately from the image.
+*Engineering Intelligence for the World.*
 
-## Clone and start
+A local-first development box for office, home and approved cloud hosts. The portable core runs Python in Debian with Docker Compose. Rust owns the planned browser terminal gateway, and separate profiles identify vendor-native services.
+
+| Navigate | Purpose |
+| --- | --- |
+| [Architecture and readiness](docs/PORTABLE-ARCHITECTURE.md) | Runtime boundaries, demo commands, evidence and blockers |
+| [Workspace manifest](ais/workspace.json) | MCore identity, component paths, provider profiles and governance defaults |
+| [WebCLI](docs/WEBCLI-INTEGRATION.md) | Browser terminal, Rust WebSocket gateway and Python service |
+| [Knowledge Hub](ais/knowledge-hub/README.md) | Scoped Google Drive sandbox and document provenance |
+| [Tunnel](tunnel/compose.yaml) | Optional Cloudflare connector overlay |
+| [Requirements and Library index](docs/mcoreai-gcp-engine.md) | Decisions, implementation checklist and sources |
+
+## Local demo
+
+Use an existing Docker Engine with Compose v2. The preflight only checks host requirements. Runtime image dependencies are installed inside the Docker build.
+
+```bash
+bash setup.sh --check
+MCORE_ENABLE_DEMO=1 docker compose up -d --build --wait engine
+curl -fsS http://127.0.0.1:18080/health
+curl -fsS http://127.0.0.1:18080/v1/demo/knowledge
+```
+
+Gemini, Groq and Cloudflare demo probes are listed in the [architecture guide](docs/PORTABLE-ARCHITECTURE.md#run-the-local-demo). The knowledge demo returns a local document fixture with a source ID and revision. These demos use no provider credentials.
+
+## Connect live Gemini
 
 Use Docker with Compose v2. From the checkout in Bash, set your key through hidden input and select a model available to your project and tier.
 
