@@ -52,3 +52,30 @@ ssh -p 2222 mcoreai@127.0.0.1
 ```
 
 Compare the client's host-key prompt to the fingerprint from the Docker host. Supply cloud credentials only at runtime under the account and project approved for the work.
+
+## Host workspace, network checks, and existing Cloudflare tunnel
+
+Run `bash bootstrap-workplace.sh` from a host session with access to GitHub. It uses the host user's existing SSH identity and checks out this branch at `/opt/workplace/mcore-ai-panel`. It leaves an existing matching checkout intact. Use host Git for push over the existing identity unless you have deliberately provisioned a separate short-lived credential or agent for your container. Keep private keys out of the container image and Git.
+
+| Check | Command |
+| --- | --- |
+| Engine or SSH service state | `docker compose ps` |
+| Logs / restart | `docker compose logs --tail=100 engine` / `docker compose restart engine` |
+| Addresses, routes, listeners | `ip -br addr`, `ip route`, `ss -lnt` |
+| Name resolution and DNS | `getent hosts NAME`, `dig NAME` |
+| Known service endpoint | `curl -fsS URL` or `nc -vz HOST PORT` |
+| TLS identity | `openssl s_client -connect HOST:443 -servername HOST -verify_hostname HOST -verify_return_error` |
+| Tunnel status | `docker compose -f compose.yaml -f tunnel/compose.yaml ps cloudflared` |
+
+Commands that run inside the container can be entered in the MCore Bash terminal. For static container hostname entries, set `MCORE_HOST_ALIAS` and `MCORE_HOST_IP` and use `docker compose -f compose.yaml -f compose.hosts.yaml up -d`. Docker adds the mapping to the container's `/etc/hosts`. Host DNS and host `/etc/hosts` remain independently managed.
+
+The deployment uses your existing remotely managed Cloudflare tunnel, identified by its connector token. On Cloudflare, configure the intended hostname and an Access policy for your authorized users, and map the hostname to `http://engine:8080`. The existing app serves health and inference endpoints. The tunnel setup does not add a browser terminal. Use a separate hostname and dedicated authenticated origin if a web terminal is introduced later.
+
+Place the existing tunnel token in `/opt/workplace/mcore-ai-panel/tunnel/token` outside Git and make it readable only to the deployment principal and the connector runtime. For a Docker-managed file mount, set file ownership to the connector's UID as well as restricting permissions. Alternatively set `MCORE_TUNNEL_TOKEN_FILE` to the protected path already managed by the host. Start the connector explicitly from the checkout:
+
+```bash
+docker compose -f compose.yaml -f tunnel/compose.yaml up -d
+docker compose -f compose.yaml -f tunnel/compose.yaml logs cloudflared
+```
+
+Use this connector only where every ingress origin on that named tunnel is reachable as configured. A connector joins the existing tunnel and may receive traffic for its other configured routes. Validate the intended hostname with an authorized Access session and an unauthorized session before relying on external access.

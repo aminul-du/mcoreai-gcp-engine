@@ -9,14 +9,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        awscli bash ca-certificates curl git gpg iproute2 iptables openssh-client \
+        awscli bash bind9-dnsutils ca-certificates curl git gpg iproute2 iptables \
+        iputils-ping netcat-openbsd openssh-client openssl traceroute \
         openssh-server python3 \
     && curl -fsS https://packages.cloud.google.com/apt/doc/apt-key.gpg -o /tmp/google-cloud.gpg \
     && gpg --batch --dearmor -o /usr/share/keyrings/google-cloud.gpg /tmp/google-cloud.gpg \
     && rm /tmp/google-cloud.gpg \
     && printf '%s\n' 'deb [signed-by=/usr/share/keyrings/google-cloud.gpg] https://packages.cloud.google.com/apt cloud-sdk main' > /etc/apt/sources.list.d/google-cloud-sdk.list \
     && apt-get update \
-    && DEBIAN_FRONTEND=noninteractive CLOUDSDK_SKIP_PY_COMPILATION=1 apt-get install -y --no-install-recommends google-cloud-cli \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends google-cloud-cli \
     && rm -f /etc/ssh/ssh_host_* \
     && rm -rf /var/lib/apt/lists/*
 

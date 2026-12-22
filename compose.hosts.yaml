@@ -1,0 +1,4 @@
+services:
+  engine:
+    extra_hosts:
+      - "${MCORE_HOST_ALIAS:?Set MCORE_HOST_ALIAS}=${MCORE_HOST_IP:?Set MCORE_HOST_IP}"

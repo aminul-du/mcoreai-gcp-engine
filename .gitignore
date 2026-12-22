@@ -1,3 +1,5 @@
 eco-audit-*.log
 cloudflared/*.json
 .env
+/tunnel/token
+/authorized_keys
