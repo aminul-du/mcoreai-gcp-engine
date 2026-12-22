@@ -36,3 +36,19 @@ Keep provider keys out of Git, image layers and browser code. For shared hosting
 Git and the OpenSSH client are available in the shell. Use your own approved SSH identity and verified host keys for authorized destinations. Cloudflare Access, a web terminal, VPN profiles and backup targets require separate configuration for the actual hosts and accounts.
 
 Bash history is kept in the local workspace volume. Enter credentials through hidden prompts or an approved credential agent. For a host whose SSH identity and host key you have already provisioned, use `ssh user@host` to connect or `scp ./file user@host:/approved/path/` to transfer a file from the shell. Check service output with `docker compose logs engine` and restart the engine from the Docker host with `docker compose restart engine`.
+
+## Debian tooling and inbound SSH
+
+The image uses Debian 13.8 with Debian's AWS CLI, Google's Cloud CLI, iproute2 and iptables. The tools run in the container's Linux network namespace. The default service drops capabilities, so it can inspect interfaces but cannot change interfaces, VLANs or firewall rules. Configure host networking separately and test any separately authorized network-admin profile on its intended host.
+
+Opt in to inbound SSH using an existing **public** authorized-keys file. The listener is published on the Docker host's loopback only. The SSH service stores its identity in a separate volume and shares the workspace with the engine. Password login, root login and SSH forwarding are disabled.
+
+```bash
+export MCORE_SSH_AUTHORIZED_KEYS=/absolute/path/to/authorized_keys
+docker compose --profile ssh up -d --build
+docker compose logs ssh
+ssh-keygen -lf <(docker compose exec -T ssh cat /var/lib/mcore-ssh/ssh_host_ed25519_key.pub)
+ssh -p 2222 mcoreai@127.0.0.1
+```
+
+Compare the client's host-key prompt to the fingerprint from the Docker host. Supply cloud credentials only at runtime under the account and project approved for the work.
