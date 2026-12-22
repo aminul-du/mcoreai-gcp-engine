@@ -1,26 +1,40 @@
+# Portable release Compose specification (no local builds, no startup compilers/installs).
+# Supply immutable digest-pinned release image via MCORE_ENGINE_IMAGE.
 services:
-  py-engine:
-    image: ghcr.io/astral-sh/uv:python3.14-bookworm-slim
-    working_dir: /app
-    volumes:
-      - ./services/py-engine:/app
-      - ./sovereign-config.json:/app/sovereign-config.json:ro
-    command: sh -c "uv run uvicorn main:app --host 0.0.0.0 --port 8001"
+  mcore-engine:
+    image: ${MCORE_ENGINE_IMAGE:?Set MCORE_ENGINE_IMAGE to <registry>/<repo>@sha256:<digest>}
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      PORT: "${PORT:-8080}"
+      HOST: "0.0.0.0"
+      REGION: "${REGION:-asia-south1}"
+      GOOGLE_CLOUD_LOCATION: "${GOOGLE_CLOUD_LOCATION:-asia-south1}"
+      CLOUD_PROVIDER: "${CLOUD_PROVIDER:-neutral}"
+      VERTEX_ENABLED: "${VERTEX_ENABLED:-false}"
+      TMPDIR: "/tmp"
     ports:
-      - "127.0.0.1:8001:8001"
-  rs-gateway:
-    image: rust:1.84-slim
-    working_dir: /app
-    volumes:
-      - ./services/rs-gateway:/app
-    command: cargo run --release
-    ports:
-      - "127.0.0.1:8080:8080"
-  webcli:
-    image: node:22-slim
-    working_dir: /app
-    volumes:
-      - ./apps/webcli:/app
-    command: sh -c "npm install && npm run dev"
-    ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${PORT:-8080}:${PORT:-8080}"
+    restart: unless-stopped
+
+  # Optional Cloudflare Tunnel ingress (kept decoupled from app image; opt-in via --profile tunnel)
+  cloudflared:
+    profiles: ["tunnel"]
+    image: ${CLOUDFLARED_IMAGE:?Set CLOUDFLARED_IMAGE to cloudflare/cloudflared@sha256:<digest>}
+    command: ["tunnel", "--no-autoupdate", "run"]
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      TUNNEL_TOKEN: "${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN at runtime}"
+    depends_on:
+      - mcore-engine
+    restart: unless-stopped

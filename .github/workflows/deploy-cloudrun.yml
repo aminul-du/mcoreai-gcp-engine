@@ -1,14 +1,27 @@
-name: Deploy mcoreai-gcp-engine (us-central1)
+name: Deploy mcoreai-gcp-engine (us-central1, Approval-Gated)
+
 on:
-  push:
-    branches: ["main"]
   workflow_dispatch:
+    inputs:
+      image_ref:
+        description: "Immutable digest reference: <registry>/<repo>@sha256:<digest>"
+        type: string
+        required: true
+      confirm_deploy:
+        description: "Set true only after AIS approval and billingEnabled=true on project-12884862-2ba9-4048-b03"
+        type: boolean
+        required: true
+        default: false
+      allow_unauthenticated:
+        description: "Keep false unless public ingress is explicitly approved by AIS"
+        type: boolean
+        required: true
+        default: false
 
 env:
   PROJECT_ID: project-12884862-2ba9-4048-b03
   REGION: us-central1
   SERVICE_NAME: mcore-sandbox-app
-  REPO_NAME: mcore-sandbox-repo
 
 permissions:
   contents: read
@@ -16,30 +29,41 @@ permissions:
 
 jobs:
   deploy:
+    if: ${{ inputs.confirm_deploy == true }}
+    environment: ais-approval
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: google-github-actions/auth@v2
+      - name: Validate digest-pinned image_ref
+        run: |
+          case "${{ inputs.image_ref }}" in
+            *@sha256:[0-9a-fA-F][0-9a-fA-F]*) ;;
+            *) echo "ERROR: image_ref must be pinned with @sha256:<digest>" >&2; exit 1 ;;
+          esac
+
+      - id: auth
+        uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
           service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+
       - uses: google-github-actions/setup-gcloud@v2
-      - name: Build & Push via Cloud Build
+
+      - name: Deploy immutable digest (no source rebuild)
         run: |
-          IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO_NAME}/${SERVICE_NAME}:${GITHUB_SHA}"
-          gcloud builds submit --tag "${IMAGE}" --region="${REGION}" .
-      - name: Deploy Scale-to-Zero Cloud Run
-        run: |
-          IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO_NAME}/${SERVICE_NAME}:${GITHUB_SHA}"
+          AUTH_FLAG="--no-allow-unauthenticated"
+          if [ "${{ inputs.allow_unauthenticated }}" = "true" ]; then
+            AUTH_FLAG="--allow-unauthenticated"
+          fi
           gcloud run deploy "${SERVICE_NAME}" \
-            --image="${IMAGE}" \
+            --project="${PROJECT_ID}" \
+            --image="${{ inputs.image_ref }}" \
             --region="${REGION}" \
-            --platform=managed \
-            --allow-unauthenticated \
-            --min-instances=0 --max-instances=1 \
-            --memory=256Mi --cpu=1 --quiet
-      - name: Verify Live URL
-        run: |
-          URL=$(gcloud run services describe "${SERVICE_NAME}" --region="${REGION}" --format="value(status.url)")
-          echo "LIVE_URL=${URL}"
-          curl -sf "${URL}" && echo ""
+            "${AUTH_FLAG}"
+          URL=$(gcloud run services describe "${SERVICE_NAME}" --project="${PROJECT_ID}" --region="${REGION}" --format="value(status.url)")
+          echo "DEPLOYED_URL=${URL}"
+          if [ "${{ inputs.allow_unauthenticated }}" = "true" ]; then
+            curl -sf "${URL}/health" | grep -q '"status": "ok"'
+          else
+            TOKEN=$(gcloud auth print-identity-token --audiences="${URL}")
+            curl -sf -H "Authorization: Bearer ${TOKEN}" "${URL}/health" | grep -q '"status": "ok"'
+          fi
