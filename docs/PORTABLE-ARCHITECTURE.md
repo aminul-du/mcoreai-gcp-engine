@@ -15,4 +15,17 @@ The engine runs locally first in a Debian container on amd64 and arm64. Docker C
 
 The demo contract is `POST /v1/demo/gemini`, `POST /v1/demo/groq` and `GET /v1/demo/cloudflare`. The provider demos accept a JSON object with a nonempty string `prompt` and return a stable fixture with `mode: demo`. The Cloudflare response simulates routing and explicitly marks Tunnel, Access and Worker deployment as unverified. Demo requests make zero external API calls. The existing Gemini `POST /v1/generate` contract remains available when runtime credentials are configured.
 
+## Run the local demo
+
+From the repository root, with Docker Compose available:
+
+```bash
+MCORE_ENABLE_DEMO=1 bash setup.sh --up
+curl -fsS http://127.0.0.1:18080/v1/demo/gemini -H 'Content-Type: application/json' -d '{"prompt":"Hello"}'
+curl -fsS http://127.0.0.1:18080/v1/demo/groq -H 'Content-Type: application/json' -d '{"prompt":"Hello"}'
+curl -fsS http://127.0.0.1:18080/v1/demo/cloudflare
+```
+
+Use the configured `MCORE_PORT` if it differs from 18080. These routes are disabled unless `MCORE_ENABLE_DEMO=1` is set in the engine environment.
+
 Complete the local runtime and confirm each adapter boundary before live activation. A passing fixture records demo evidence only. Credentials, target-host access and deployment approvals are checked at live activation. Preserve approval holds and the requirements register in [the project report](mcoreai-gcp-engine.md).
