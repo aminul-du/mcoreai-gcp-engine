@@ -1,0 +1,10 @@
+services:
+  engine:
+    image: ${MCORE_GITHUB_IMAGE:-shorbornoai-google-engine:github-dev}
+    build:
+      target: github-tools
+    environment:
+      GH_CONFIG_DIR: /tmp/mcore-github
+      XDG_CONFIG_HOME: /tmp/mcore-cli-config
+      XDG_CACHE_HOME: /tmp/mcore-cli-cache
+      COPILOT_HOME: /tmp/mcore-copilot

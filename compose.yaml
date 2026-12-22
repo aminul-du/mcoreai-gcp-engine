@@ -1,0 +1,51 @@
+services:
+  engine:
+    image: ${MCORE_IMAGE:-shorbornoai-google-engine:dev}
+    build:
+      context: .
+    environment:
+      - GEMINI_API_KEY
+      - GEMINI_MODEL
+      - MCORE_ENABLE_DEMO
+    ports:
+      - "127.0.0.1:${MCORE_PORT:-18080}:8080"
+    volumes:
+      - workspace:/workspace
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 15s
+
+  ssh:
+    profiles: ["ssh"]
+    image: ${MCORE_IMAGE:-shorbornoai-google-engine:dev}
+    build:
+      context: .
+    user: "0:0"
+    entrypoint: ["/bin/bash", "/app/start-sshd.sh"]
+    ports:
+      - "127.0.0.1:${MCORE_SSH_PORT:-2222}:2222"
+    volumes:
+      - workspace:/workspace
+      - ssh-host-keys:/var/lib/mcore-ssh
+    configs:
+      - source: ssh-authorized-keys
+        target: /config/authorized_keys
+    read_only: true
+    tmpfs:
+      - /run:rw,nosuid,size=16m
+      - /tmp:rw,noexec,nosuid,size=32m
+    security_opt:
+      - no-new-privileges:true
+
+configs:
+  ssh-authorized-keys:
+    file: ${MCORE_SSH_AUTHORIZED_KEYS:-./authorized_keys}
+
+volumes:
+  ssh-host-keys:
+  workspace:

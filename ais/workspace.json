@@ -1,0 +1,115 @@
+{
+  "version": 2,
+  "owner": "AIS",
+  "components": {
+    "engine": {
+      "status": "implemented",
+      "entry": "compose.yaml"
+    },
+    "webcli": {
+      "status": "prototype",
+      "entry": "docs/WEBCLI-INTEGRATION.md",
+      "frontend": "apps/webcli",
+      "gateway": "services/rs-gateway",
+      "pythonService": "services/py-engine",
+      "remoteExposure": false
+    },
+    "knowledgeHub": {
+      "status": "scaffold",
+      "entry": "ais/knowledge-hub/README.md"
+    },
+    "driveSandbox": {
+      "status": "external-partial",
+      "repository": "aminul-du/sboxdrive-Gdocs",
+      "access": "folder-scoped",
+      "credentialBoundary": "independent-google-identity"
+    },
+    "agent": {
+      "status": "scaffold",
+      "entry": "ais/agent/README.md"
+    },
+    "tunnel": {
+      "status": "optional",
+      "entry": "tunnel/compose.yaml",
+      "scope": "portable-box",
+      "activeConnectorHosts": 1
+    },
+    "githubTools": {
+      "status": "optional",
+      "entry": "Dockerfile",
+      "target": "github-tools"
+    }
+  },
+  "defaults": {
+    "tunnelEnabled": false,
+    "allowDocumentWrites": false,
+    "allowToolExecution": false,
+    "externalProviderContext": "explicit-selection",
+    "initialAdminPassword": "runtime-only",
+    "interactivePasswordRotation": "planned"
+  },
+  "workspaceRoot": "/opt/workplace/mcore-ai-panel",
+  "containerRoot": "/workspace",
+  "identity": {
+    "organization": "Meticulous Core Ltd.",
+    "brand": "MCore",
+    "banner": "mcore.bashrc",
+    "aisLabel": "MCORE-FDR-AIS-001"
+  },
+  "profiles": {
+    "gemini": {
+      "role": "primary",
+      "mode": "explicit",
+      "status": "adapter-and-demo",
+      "credentials": [
+        "GEMINI_API_KEY",
+        "GEMINI_MODEL"
+      ]
+    },
+    "groq": {
+      "role": "secondary",
+      "mode": "explicit",
+      "status": "demo-only",
+      "credentials": [
+        "GROQ_API_KEY",
+        "GROQ_MODEL"
+      ]
+    },
+    "vertex": {
+      "role": "deferred",
+      "mode": "explicit",
+      "status": "disabled"
+    },
+    "mcoreMcp": {
+      "role": "tools",
+      "mode": "explicit",
+      "status": "integration-target",
+      "endpoint": "https://mcp.mcoreai.com/mcp"
+    },
+    "cloudflare": {
+      "role": "edge-and-optional-ai",
+      "mode": "explicit",
+      "status": "overlay-and-demo",
+      "connectorTokenFileEnv": "MCORE_TUNNEL_TOKEN_FILE"
+    }
+  },
+  "governance": {
+    "agentDefault": "read-only",
+    "knowledgeSources": [
+      "docs/mcoreai-gcp-engine.md",
+      "ais/knowledge-hub/README.md",
+      "ais/agent/README.md"
+    ],
+    "requireHumanApprovalFor": [
+      "workspace-writes-by-agents",
+      "shell-execution-by-agents",
+      "document-writes",
+      "external-context-transfer",
+      "deployment",
+      "repository-visibility-change"
+    ],
+    "secrets": "runtime-only",
+    "providerFailover": "manual",
+    "policyEnforcement": "integration-required"
+  }
+}

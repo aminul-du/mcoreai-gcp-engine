@@ -1,0 +1,13 @@
+Port 2222
+HostKey /var/lib/mcore-ssh/ssh_host_ed25519_key
+PidFile /run/sshd.pid
+AuthorizedKeysFile /run/mcore-ssh/authorized_keys
+AllowUsers mcoreai
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+DisableForwarding yes
+PermitUserEnvironment no
+Subsystem sftp internal-sftp
