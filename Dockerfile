@@ -41,7 +41,7 @@ RUN bash -n /app/mcore.bashrc \
     && gcloud --version \
     && aws --version \
     && ip -Version \
-    && iptables --version
+    && dpkg-query -W iptables
 
 USER 10001:10001
 
