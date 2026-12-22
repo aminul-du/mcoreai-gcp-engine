@@ -10,6 +10,8 @@ MCore AI Panel and ShorbornoAI portable development workspace. Owner AIS · MCOR
 - [Architecture](#architecture)
 - [Requirements and status](#requirements)
 - [Evidence and related projects](#evidence)
+- [কাজের শুরু ও সিদ্ধান্তের ধারাবাহিকতা](#working-start)
+- [Codex-এর কাজের চেকলিস্ট](#codex-task-checklist)
 - [Maintain this library](#maintenance)
 
 **List of figures**
@@ -19,6 +21,7 @@ MCore AI Panel and ShorbornoAI portable development workspace. Owner AIS · MCOR
 **List of tables**
 
 - [Table 1 — Requirements and completion evidence](#requirements-table)
+- [Table 2 — Codex execution checklist and acceptance](#codex-task-table)
 
 <!-- END INDEX -->
 
@@ -71,6 +74,7 @@ flowchart TD
 <a id="evidence"></a>
 ## Evidence and related projects
 
+
 - [Draft PR #2](https://github.com/aminul-du/mcoreai-gcp-engine/pull/2)
 - [Implementation baseline ae7d9ac](https://github.com/aminul-du/mcoreai-gcp-engine/commit/ae7d9ac29cd628fb53412daabc84bb8e76f650bc)
 - [Earlier successful Debian build and runtime check](https://github.com/aminul-du/mcoreai-gcp-engine/actions/runs/50980275478)
@@ -79,6 +83,37 @@ flowchart TD
 - [Colab sandbox target](https://colab.mcoreai.dev/tree/aisdu-env#clusters)
 - [Blackbox TerminalWeb repository](https://github.com/aminul-du/mcore-ai-console-blackbox)
 - [Historical MCore-AI-Panel.md](https://chatgpt.com/library?file_id=libfile_fdddcda513788191b390fac86609b797&account_id=personal)
+
+<a id="working-start"></a>
+## কাজের শুরু ও সিদ্ধান্তের ধারাবাহিকতা
+
+এই ধারাবাহিকতা প্রায় এক ঘণ্টার বাংলা আলোচনা ও তার আগের Vertex release handoff থেকে সংকলিত। পর্যায়গুলো আলোচনার ক্রমে দেওয়া হয়েছে।
+
+1. **শুরু — Vertex AI সমস্যা।** Gemini CLI-তে প্রথমে ADC সমস্যা ছিল। পরে `mcore-academy`-তে billing বন্ধ থাকায় Vertex inference আটকে যায়। Sandbox release-এর GitHub job আবার আলাদা সমস্যায় থামে। `ais-approval` থেকে WIF provider ইনপুট পায়নি।
+2. **মূল কাজ নির্ধারণ।** AIS বোঝান, লক্ষ্য নিজের development-এর জন্য একই বক্স বাসা, অফিস ও AWS/GCP-তে চালানো। তাই তাৎক্ষণিক AI পথ Gemini Developer API, এবং port/config/identity রানটাইমে বদলানো যাবে। Vertex ও Cloud Run release এই লোকাল প্রবাহের পূর্বশর্ত নয়।
+3. **Portable Linux box।** Debian 13.8 userspace, Docker/Compose, amd64 ও arm64, MCore banner, AIS label, non-root user, Bash/history ও persistent workspace। Office থেকে GitHub clone → local development → test → reviewed push। AWS VPS-এ অনুমোদিত SSH/SFTP transfer। Firewall, VLAN, interface ও VPN target host-এর অনুমোদিত scope-এ।
+4. **Access ও continuity।** `/opt/workplace/mcore-ai-panel` checkout এবং বিদ্যমান GitHub SSH পরিচয়। AI Panel-এর একই hostname-এর জন্য একবারে একটি active connector। Drive sandbox-এর জন্য পৃথক development route/tunnel, Google Drive-এ নির্বাচিত ডকুমেন্ট ও agent recall। Git source বহন করবে, backup/restore volume-এর data বহন করবে।
+5. **Developer ও browser tools।** Gemini-এর বিকল্প API হিসেবে Groq বিবেচনা, Bash-এর জন্য native `gh` ও Copilot, এবং আলাদা browser inference Track 0। WebCLI নতুন করে বানানোর জন্য পুরোনো খসড়া থেকে শুধু stack-এর নাম নেওয়া হয়েছে।
+6. **শেষে pre-launch ও documentation।** এক কমান্ডের bootstrap, আলাদা error log, DNS-to-process evidence, live telemetry, API rate limits, PyTorch/pgvector tuning, release gates এবং dynamic ToC/LoF/LoT। Blackbox/TerminalWeb নোট causal context হিসেবে রাখা হয়েছে। সেটি নিজস্ব repo ও deployment evidence অনুসরণ করবে।
+
+<a id="codex-task-checklist"></a>
+## Codex-এর কাজের চেকলিস্ট
+
+<a id="codex-task-table"></a>
+**Table 2 — Codex execution checklist and acceptance**
+
+| কাজ | সংশ্লিষ্ট অনুরোধ | অবস্থা ও সম্পন্ন হওয়ার প্রমাণ |
+| --- | --- | --- |
+| T01 · আলোচনা, অনুরোধ ও কাজের শুরু রেকর্ড | R01–R15 | সম্পন্ন। এই chronology, R-register এবং task checklist একই নথিতে আছে। |
+| T02 · Digital library ও dynamic indexes | R15 | সম্পন্ন। Builder দিয়ে ToC/LoF/LoT তৈরি ও stale-index check। পরের আপডেটে একই requirement ID পুনর্ব্যবহার। |
+| T03 · Portable Docker baseline ও bootstrap | R01–R03 | বেস ও আগের CI প্রমাণ আছে। Fresh Debian host-এ bootstrap, restart ও persistent data যাচাই বাকি। |
+| T04 · SSH, network tools ও workspace continuity | R04–R05 | Config ও নির্দেশনা আছে। অনুমোদিত AWS host-এ login/transfer, backup/restore এবং প্রযোজ্য VLAN/firewall/VPN test বাকি। |
+| T05 · Tunnel ও network evidence | R06, R11 | Compose overlay আছে। Token/hostname/Access policy দিয়ে single-active handover, unauthorized denial ও redacted network map যাচাই বাকি। |
+| T06 · AI provider ও terminal workflow | R07 | Mock Gemini পাস। অনুমোদিত key দিয়ে Gemini, Groq fallback, GitHub CLI/Copilot login ও test-then-push flow বাকি। |
+| T07 · WebCLI, Drive recall ও browser edge | R08–R10 | WebCLI design, Drive scaffold ও ONNX probe আছে। Authenticated shell, folder-scoped recall and consented writes, browser/device coverage বাকি। |
+| T08 · Telemetry, API protection ও performance | R11–R12 | Live instrumentation, route rate limits, threshold evaluation, pgvector benchmark ও troubleshooting log বাকি। |
+| T09 · Build, publish ও rollout evidence | R13 | পুরোনো dual-arch build পাস। WIF, approved registry publication/signing, exact-digest deployment ও target health যাচাই বাকি। |
+| T10 · Blackbox cross-reference | R14 | কথোপকথনের নোট রেকর্ড হয়েছে। Blackbox-এর checkout, dev1 mapping ও deploy evidence আলাদা করে যাচাই বাকি। |
 
 <a id="maintenance"></a>
 ## Maintain this library
