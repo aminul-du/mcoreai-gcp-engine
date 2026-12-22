@@ -2,6 +2,11 @@
 
 *Engineering Intelligence for the World.*
 
+![Runtime: Debian](https://img.shields.io/badge/Runtime-Debian-A81D33)
+![Gateway: Rust](https://img.shields.io/badge/Gateway-Rust-CE422B)
+![Engine: Python](https://img.shields.io/badge/Engine-Python-3776AB)
+![Integrity: SHA-256](https://img.shields.io/badge/Integrity-SHA--256-167D64)
+
 A local-first development box for office, home and approved cloud hosts. The portable core runs Python in Debian with Docker Compose. Rust owns the planned browser terminal gateway, and separate profiles identify vendor-native services.
 
 | Navigate | Purpose |
@@ -11,7 +16,19 @@ A local-first development box for office, home and approved cloud hosts. The por
 | [WebCLI](docs/WEBCLI-INTEGRATION.md) | Browser terminal, Rust WebSocket gateway and Python service |
 | [Knowledge Hub](ais/knowledge-hub/README.md) | Scoped Google Drive sandbox and document provenance |
 | [Tunnel](tunnel/compose.yaml) | Optional Cloudflare connector overlay |
+| [File integrity](#file-integrity) | Commit-specific SHA-256 inventory and verification |
 | [Requirements and Library index](docs/mcoreai-gcp-engine.md) | Decisions, implementation checklist and sources |
+
+## File integrity
+
+The [integrity workflow](.github/workflows/file-integrity.yml) uploads a JSON inventory named for the exact commit it checks. Each tracked Git blob has a SHA-256 digest. Symlink entries hash their stored link target. Submodule entries record their pinned commit IDs separately.
+
+```bash
+python3 scripts/file-integrity.py HEAD > /tmp/mcore-file-integrity.json
+python3 scripts/file-integrity.py --check /tmp/mcore-file-integrity.json HEAD
+```
+
+Verify a release inventory against its recorded commit and a trusted copy of the inventory. The checker reads committed Git objects. Use `git status --short` to inspect uncommitted changes.
 
 ## Local demo
 
