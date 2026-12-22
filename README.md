@@ -117,4 +117,22 @@ apt-get update
 apt-get install -y --no-install-recommends google-cloud-cli
 ~~~
 
-The SSH server and client already ship in the base. Cloudflare uses the separate vendor-provided connector image. Rust compiler, Cargo, and an AI coding CLI belong in a derived development image once versions are selected. A web terminal needs its own authenticated application.
+The SSH server and client already ship in the base. Cloudflare uses the separate vendor-provided connector image. Rust compiler and Cargo can be added in a derived development image once versions are selected. A web terminal needs its own authenticated application.
+
+## GitHub CLI and Copilot from MCore Bash
+
+The optional GitHub development build uses GitHub's `gh` CLI from Debian and `@github/copilot` on Node.js 22. From the host's `/opt/workplace/mcore-ai-panel` checkout:
+
+```bash
+cd /opt/workplace/mcore-ai-panel
+docker compose -f compose.yaml -f compose.github.yaml up -d --build engine
+docker compose -f compose.yaml -f compose.github.yaml exec -w /workspace engine bash --rcfile /app/mcore.bashrc -i
+
+gh --version
+copilot --version
+gh auth login
+gh auth status
+copilot
+```
+
+Use your approved account to sign in. Copilot access depends on the signed-in account and its policy. The optional profile uses temporary configuration directories for CLI credentials. Normal image builds continue to use the lean runtime target. Existing host Git over SSH can be used independently.

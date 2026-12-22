@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1.7
-FROM debian:13.8-slim
+FROM node:22-trixie-slim AS node-runtime
+FROM debian:13.8-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -36,3 +37,20 @@ USER 10001:10001
 EXPOSE 8080
 
 ENTRYPOINT ["python3", "/app/app.py"]
+
+
+FROM runtime AS github-tools
+USER 0:0
+COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
+COPY --from=node-runtime /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends gh libatomic1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && npm_config_ignore_scripts=false npm install -g @github/copilot \
+    && npm cache clean --force \
+    && gh --version \
+    && copilot --version
+USER 10001:10001
+
+FROM runtime AS engine
