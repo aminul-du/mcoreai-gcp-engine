@@ -15,6 +15,22 @@ The engine runs locally first in a Debian container on amd64 and arm64. Docker C
 
 The demo contract is `POST /v1/demo/gemini`, `POST /v1/demo/groq` and `GET /v1/demo/cloudflare`. The provider demos accept a JSON object with a nonempty string `prompt` and return a stable fixture with `mode: demo`. The Cloudflare response simulates routing and explicitly marks Tunnel, Access and Worker deployment as unverified. Demo requests make zero external API calls. The existing Gemini `POST /v1/generate` contract remains available when runtime credentials are configured.
 
+## Monorepo operating model
+
+The [AIS workspace manifest](../ais/workspace.json) declares components, provider profiles, and governance defaults. The suggested office and cloud checkout is `/opt/workplace/mcore-ai-panel`. The container uses `/workspace` for writable project state. The shell shows the MCore banner and AIS identity label. Registry publication and repository visibility are separate operator decisions.
+
+| Workstream | Current evidence | Outstanding work or blocker |
+| --- | --- | --- |
+| Core and demos | The existing Python engine served Gemini, Groq and Cloudflare fixtures in loopback HTTP tests without credentials. | Validate the updated image on a clean Debian host, including workspace restore. This environment has no Docker executable. |
+| Browser terminal | The repo contains an xterm.js prototype and a Rust echo gateway. | Build and verify the gateway and browser UI, then implement authenticated WebSocket sessions with a scoped PTY. Keep remote routing off until authentication, isolation and cleanup tests pass. This environment has no Cargo executable. |
+| Drive and knowledge hub | SboxDrive and the knowledge-hub scaffold define folder-scoped retrieval. | Local fixture retrieval can proceed without credentials. Live retrieval and explicit writes need an authorized sandbox identity. |
+| Providers and MCP | The manifest declares Gemini, Groq, Vertex, MCore MCP and Cloudflare profiles. Provider selection and switching are manual. | Complete and verify the live adapters when their credentials are available. Vertex remains deferred. |
+| Edge | The optional `tunnel/` overlay is reserved for the portable box, with one active connector host. | Verify origin routing, DNS, TLS, Access and scoped API operations with approved Cloudflare configuration. SboxDrive keeps its own ingress. |
+| Developer tools | The Dockerfile declares an optional `github-tools` target for GitHub CLI and Copilot. | Verify the target build and authorized sign-in on the intended host. |
+| Reference and release | The project register links Blackbox and tracks OCI release prerequisites. | The Blackbox checkout returned 404. Continue with the current WebCLI sources. A signed release and private visibility change follow their own acceptance and authorization. |
+
+The workspace agent should read the current manifest, project register, verified host evidence and authorized Drive excerpts before proposing actions. Start with read-only tools. Map every write, shell action or deployment request to its target, policy, and approving human. The manifest records defaults and intent. The executing service must enforce them before opening a live route.
+
 ## Package and script ownership
 
 | Scope | Dependencies | Source and use |
