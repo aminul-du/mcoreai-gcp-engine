@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "owner": "AIS",
+  "components": {
+    "engine": {
+      "status": "implemented",
+      "entry": "compose.yaml"
+    },
+    "webcli": {
+      "status": "design",
+      "entry": "docs/WEBCLI-INTEGRATION.md"
+    },
+    "knowledgeHub": {
+      "status": "scaffold",
+      "entry": "ais/knowledge-hub/README.md"
+    },
+    "driveSandbox": {
+      "status": "external-partial",
+      "repository": "aminul-du/sboxdrive-Gdocs"
+    },
+    "agent": {
+      "status": "scaffold",
+      "entry": "ais/agent/README.md"
+    }
+  },
+  "defaults": {
+    "tunnelEnabled": false,
+    "allowDocumentWrites": false,
+    "allowToolExecution": false,
+    "externalProviderContext": "explicit-selection",
+    "initialAdminPassword": "runtime-only",
+    "interactivePasswordRotation": "planned"
+  }
+}
