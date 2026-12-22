@@ -1,15 +1,17 @@
 name: Portable OCI Release (Approval-Gated)
 
 on:
+  pull_request:
+    branches: ["main"]
   workflow_dispatch:
     inputs:
       publish_image:
-        description: "Publish multi-arch OCI image (requires AIS approval environment)"
+        description: "Publish multi-arch OCI image (requires ais-approval environment)"
         type: boolean
         required: true
         default: false
       image_ref:
-        description: "Target registry image name without tag (e.g. asia-south1-docker.pkg.dev/mcore-academy/mcore/engine)"
+        description: "Target registry repository without tag/digest (e.g. us-central1-docker.pkg.dev/project-12884862-2ba9-4048-b03/mcore/engine)"
         type: string
         required: false
         default: ""
@@ -23,7 +25,8 @@ permissions:
   contents: read
 
 jobs:
-  verify-source:
+  pr-verify-and-container-smoke:
+    if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,16 +35,57 @@ jobs:
           bash -n eco.sh
           python3 -m json.tool sovereign-config.json >/dev/null
           PYTHONDONTWRITEBYTECODE=1 python3 -c 'import pathlib; compile(pathlib.Path("app.py").read_text(encoding="utf-8"), "app.py", "exec")'
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Build multi-arch OCI without publishing (amd64 + arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: false
+          load: false
+      - name: Build single-arch local image for non-root read-only smoke test
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          load: true
+          tags: mcore-engine:pr-smoke
+      - name: Verify UID/GID 10001:10001, read-only rootfs, /health, and SIGTERM
+        run: |
+          set -euo pipefail
+          CID="$(docker run -d --rm \
+            --user 10001:10001 \
+            --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            -e PORT=8080 \
+            -e HOST=0.0.0.0 \
+            -e TMPDIR=/tmp \
+            -p 127.0.0.1:18080:8080 \
+            mcore-engine:pr-smoke)"
+          cleanup() { docker rm -f "$CID" >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          for _ in $(seq 1 25); do
+            if curl -sf http://127.0.0.1:18080/health | grep -q '"status": "ok"'; then
+              break
+            fi
+            sleep 0.2
+          done
+          curl -sf http://127.0.0.1:18080/health | grep -q '"status": "ok"'
+          docker exec "$CID" id | grep -q 'uid=10001.*gid=10001'
+          docker stop --time 15 "$CID" >/dev/null
+          docker logs "$CID" 2>&1 | grep -q 'shutdown complete'
 
-  build-multiarch-oci:
-    needs: verify-source
-    if: ${{ inputs.publish_image == true && inputs.image_ref != '' }}
+  publish-multiarch-oci:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_image == true && inputs.image_ref != '' }}
     environment: ais-approval
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
-      packages: write
     env:
       VERTEX_ENABLED: ${{ inputs.vertex_enabled }}
     steps:
@@ -51,22 +95,29 @@ jobs:
         run: |
           echo "Vertex activation requires confirmed billingEnabled=true on mcore-academy."
           exit 1
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Configure Artifact Registry auth
+        run: gcloud auth configure-docker "$(echo "${{ inputs.image_ref }}" | cut -d'/' -f1)" --quiet
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
-      # Authenticate via platform-specific short-lived WIF/OIDC action in AIS-approved environment
-      # before enabling push in production.
-      - name: Build immutable multi-arch OCI image
+      - name: Build and push immutable multi-arch OCI image
         id: build
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ./Dockerfile
           platforms: linux/amd64,linux/arm64
-          push: ${{ inputs.publish_image }}
-          tags: |
-            ${{ inputs.image_ref }}:${{ github.sha }}
+          push: true
+          tags: ${{ inputs.image_ref }}:${{ github.sha }}
           provenance: true
           sbom: true
       - name: Emit immutable digest
         run: |
-          echo "IMMUTABLE_IMAGE=${{ inputs.image_ref }}@${{ steps.build.outputs.digest }}"
+          DIGEST="${{ steps.build.outputs.digest }}"
+          echo "IMMUTABLE_IMAGE=${{ inputs.image_ref }}@${DIGEST}"
+          echo "digest=${DIGEST}" >> "$GITHUB_OUTPUT"
