@@ -2,6 +2,7 @@
   "org": "Meticulous Core Ltd. (MCore)",
   "founder_id": "MCORE-FDR-AIS-001",
   "strategy": "multicloud-sovereign",
+  "auth_mode": "vertex-ai-adc",
   "domains": [
     "mcoreai.com",
     "mcoreai.cloud",
@@ -11,6 +12,7 @@
   ],
   "targets": {
     "local": { "host": "MCORE-FDR-AIS-001", "ip": "127.0.0.1" },
+    "gcp_primary": { "project": "mcore-academy", "region": "asia-south1" },
     "gcp_sandbox": { "project": "project-12884862-2ba9-4048-b03", "region": "us-central1" },
     "gcp_core": { "project": "mcore-v01-dev", "region": "asia-southeast1" },
     "aws_portfolio": { "role": "ecs/ec2-edge" },

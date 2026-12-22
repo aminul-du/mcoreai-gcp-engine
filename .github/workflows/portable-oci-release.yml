@@ -1,0 +1,72 @@
+name: Portable OCI Release (Approval-Gated)
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_image:
+        description: "Publish multi-arch OCI image (requires AIS approval environment)"
+        type: boolean
+        required: true
+        default: false
+      image_ref:
+        description: "Target registry image name without tag (e.g. asia-south1-docker.pkg.dev/mcore-academy/mcore/engine)"
+        type: string
+        required: false
+        default: ""
+      vertex_enabled:
+        description: "Keep false while mcore-academy billingEnabled is false"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Static checks (no __pycache__)
+        run: |
+          bash -n eco.sh
+          python3 -m json.tool sovereign-config.json >/dev/null
+          PYTHONDONTWRITEBYTECODE=1 python3 -c 'import pathlib; compile(pathlib.Path("app.py").read_text(encoding="utf-8"), "app.py", "exec")'
+
+  build-multiarch-oci:
+    needs: verify-source
+    if: ${{ inputs.publish_image == true && inputs.image_ref != '' }}
+    environment: ais-approval
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    env:
+      VERTEX_ENABLED: ${{ inputs.vertex_enabled }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Guard Vertex billing gate
+        if: ${{ inputs.vertex_enabled == true }}
+        run: |
+          echo "Vertex activation requires confirmed billingEnabled=true on mcore-academy."
+          exit 1
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      # Authenticate via platform-specific short-lived WIF/OIDC action in AIS-approved environment
+      # before enabling push in production.
+      - name: Build immutable multi-arch OCI image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: ${{ inputs.publish_image }}
+          tags: |
+            ${{ inputs.image_ref }}:${{ github.sha }}
+          provenance: true
+          sbom: true
+      - name: Emit immutable digest
+        run: |
+          echo "IMMUTABLE_IMAGE=${{ inputs.image_ref }}@${{ steps.build.outputs.digest }}"

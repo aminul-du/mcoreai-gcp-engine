@@ -1,14 +1,23 @@
-name: Deploy mcoreai-gcp-engine (us-central1)
+name: Deploy mcoreai-gcp-engine (us-central1, Approval-Gated)
+
 on:
-  push:
-    branches: ["main"]
   workflow_dispatch:
+    inputs:
+      confirm_deploy:
+        description: "Set true only after AIS approval and billingEnabled=true on project-12884862-2ba9-4048-b03"
+        type: boolean
+        required: true
+        default: false
+      allow_unauthenticated:
+        description: "Keep false unless public ingress is explicitly approved by AIS"
+        type: boolean
+        required: true
+        default: false
 
 env:
   PROJECT_ID: project-12884862-2ba9-4048-b03
   REGION: us-central1
   SERVICE_NAME: mcore-sandbox-app
-  REPO_NAME: mcore-sandbox-repo
 
 permissions:
   contents: read
@@ -16,30 +25,32 @@ permissions:
 
 jobs:
   deploy:
+    if: ${{ inputs.confirm_deploy == true }}
+    environment: ais-approval
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: google-github-actions/auth@v2
+
+      - id: auth
+        uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
           service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+
       - uses: google-github-actions/setup-gcloud@v2
-      - name: Build & Push via Cloud Build
+
+      - name: Build and deploy (approval-gated)
         run: |
-          IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO_NAME}/${SERVICE_NAME}:${GITHUB_SHA}"
-          gcloud builds submit --tag "${IMAGE}" --region="${REGION}" .
-      - name: Deploy Scale-to-Zero Cloud Run
-        run: |
-          IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO_NAME}/${SERVICE_NAME}:${GITHUB_SHA}"
+          IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/mcore/${SERVICE_NAME}:${GITHUB_SHA}"
+          AUTH_FLAG="--no-allow-unauthenticated"
+          if [ "${{ inputs.allow_unauthenticated }}" = "true" ]; then
+            AUTH_FLAG="--allow-unauthenticated"
+          fi
+          gcloud builds submit --project="${PROJECT_ID}" --tag "${IMAGE}" --region="${REGION}" .
           gcloud run deploy "${SERVICE_NAME}" \
+            --project="${PROJECT_ID}" \
             --image="${IMAGE}" \
             --region="${REGION}" \
-            --platform=managed \
-            --allow-unauthenticated \
-            --min-instances=0 --max-instances=1 \
-            --memory=256Mi --cpu=1 --quiet
-      - name: Verify Live URL
-        run: |
-          URL=$(gcloud run services describe "${SERVICE_NAME}" --region="${REGION}" --format="value(status.url)")
-          echo "LIVE_URL=${URL}"
-          curl -sf "${URL}" && echo ""
+            "${AUTH_FLAG}"
+          URL=$(gcloud run services describe "${SERVICE_NAME}" --project="${PROJECT_ID}" --region="${REGION}" --format="value(status.url)")
+          echo "DEPLOYED_URL=${URL}"
