@@ -15,12 +15,39 @@ The engine runs locally first in a Debian container on amd64 and arm64. Docker C
 
 The demo contract is `POST /v1/demo/gemini`, `POST /v1/demo/groq` and `GET /v1/demo/cloudflare`. The provider demos accept a JSON object with a nonempty string `prompt` and return a stable fixture with `mode: demo`. The Cloudflare response simulates routing and explicitly marks Tunnel, Access and Worker deployment as unverified. Demo requests make zero external API calls. The existing Gemini `POST /v1/generate` contract remains available when runtime credentials are configured.
 
+## Package and script ownership
+
+| Scope | Dependencies | Source and use |
+| --- | --- | --- |
+| Host preflight | Bash, Docker Engine with Compose v2, and access to the intended Docker context | Run `bash setup.sh --check` when checking an existing host. The separate `setup.sh --up` bootstrap can install prerequisites on Debian 13 if explicitly invoked. |
+| Engine container | Debian 13.8 slim, Bash, CA certificates, Git, OpenSSH client/server and Python 3 | The [Dockerfile](../Dockerfile) installs packages inside the image build. Deploy an approved OCI digest to reuse the image on additional hosts. |
+| Optional GitHub tools | Node.js 22, npm, GitHub CLI, libatomic1 and GitHub Copilot CLI | Use the existing Dockerfile `github-tools` target when needed. |
+| Optional WebCLI | Next.js 15, xterm.js, Rust/Axum and optional Python 3.14/uv tooling | Keep manifests, lockfiles and build steps with the relevant service. See the [WebCLI integration contract](WEBCLI-INTEGRATION.md). |
+| Optional cloud delivery | Cloudflare Tunnel connector for the approved route, Wrangler for the Worker repository, and Google credentials for Drive | Keep provisioning and deployment actions in their owning repositories and scripts. The engine can run locally without these. |
+
+Keep the existing [bootstrap](../setup.sh), [operations guide](../ais/OPERATIONS.md) and [guarded NativeBox deployment script](https://chatgpt.com/library?file_id=libfile_4586ea1497808191b58fa431430235f5&account_id=personal) at their current locations. Reference other operator-supplied step scripts by their exact name and revision once identified. Use an existing approved image digest for host acceptance when available.
+
+## Drive sandbox for AI work
+
+Use [SboxDrive GDocs](https://github.com/aminul-du/sboxdrive-Gdocs) as the source for the sandbox application, deployment scripts and release history. Cloudflare Access protects the dedicated sandbox ingress. The sandbox backend uses a separately authorized Google identity scoped to the approved Drive folder. It returns selected excerpts with file ID and revision or modification time to the AI workspace. Require explicit authorization for writes. Keep the AI Panel and sandbox ingress independently configurable.
+
+The planned credential-free acceptance path uses a local fixture corpus and records fixture provenance. A live acceptance run verifies origin health, Cloudflare Access denial and authorized access, folder-scoped Drive reads, and explicit write controls. The SboxDrive README records outstanding source recovery and deployment verification.
+
+## Blackbox TerminalWeb reference
+
+Use the user-owned Blackbox TerminalWeb configuration for design review of browser terminal behavior and operational layout once the source is available. Keep the portable WebCLI contract in its own gateway and service configuration. Verify authenticated WebSocket upgrade, approved origin, per-session workspace isolation, resize, disconnect cleanup and credential-free local operation before exposing a tunnel route. The linked Blackbox repository returned 404 during source lookup. The [project register](mcoreai-gcp-engine.md) supplies the available reference notes.
+
+## Library continuity
+
+Use the [Library requirements register](https://chatgpt.com/library?file_id=libfile_6a2c9951f9a88191a6d389089307fcdd&account_id=personal) for requirements R01–R17 and preserve the [Library index](https://chatgpt.com/library?file_id=libfile_12d168efada88191b0ebe3c19529045f&account_id=personal) as a pinned snapshot. Track each acceptance result against the owning repository, exact revision, target host class and test outcome. Keep credentials and raw Drive data out of the shared evidence. Back up persistent workspace state independently of Git, with a recorded restore test.
+
 ## Run the local demo
 
 From the repository root, with Docker Compose available:
 
 ```bash
-MCORE_ENABLE_DEMO=1 bash setup.sh --up
+bash setup.sh --check
+MCORE_ENABLE_DEMO=1 docker compose up -d --build --wait engine
 curl -fsS http://127.0.0.1:18080/v1/demo/gemini -H 'Content-Type: application/json' -d '{"prompt":"Hello"}'
 curl -fsS http://127.0.0.1:18080/v1/demo/groq -H 'Content-Type: application/json' -d '{"prompt":"Hello"}'
 curl -fsS http://127.0.0.1:18080/v1/demo/cloudflare
