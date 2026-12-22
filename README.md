@@ -79,3 +79,12 @@ docker compose -f compose.yaml -f tunnel/compose.yaml logs cloudflared
 ```
 
 Use this connector only where every ingress origin on that named tunnel is reachable as configured. A connector joins the existing tunnel and may receive traffic for its other configured routes. Validate the intended hostname with an authorized Access session and an unauthorized session before relying on external access.
+
+### Move the same hostname between hosts
+
+1. Commit and push completed source changes. Back up any workspace files that are outside Git and needed on the next host. Docker named volumes and SSH host keys belong to their local host.
+2. On the destination, bring up the engine without the tunnel and verify the local health endpoint. Provision that host's own API, Git and SSH credentials as applicable.
+3. Stop the connector on the old host with `docker compose -f compose.yaml -f tunnel/compose.yaml stop cloudflared`. Check Cloudflare for any other connectors on the same tunnel and account for all routes on that tunnel before changing the active host.
+4. On the destination, start the connector with `docker compose -f compose.yaml -f tunnel/compose.yaml up -d cloudflared`. Confirm the active connector and verify the same hostname through Cloudflare Access. If the destination fails, stop its connector before restarting the previous one.
+
+The public hostname follows the active Cloudflare connector. If multiple connectors for the same tunnel are active, Cloudflare can send traffic to more than one host. That is unsuitable for single-host workspace state. Verify the destination has the applicable project data before switching.
