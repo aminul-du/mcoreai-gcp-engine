@@ -14,6 +14,7 @@ MCore AI Panel and ShorbornoAI portable development workspace. Owner AIS · MCOR
 - [Codex-এর কাজের চেকলিস্ট](#codex-task-checklist)
 - [Local-first development and Cloudflare delivery](#unified-development)
 - [Maintain this library](#maintenance)
+- [Scope review and remaining gaps](#completion-review)
 
 **List of figures**
 
@@ -136,3 +137,27 @@ Track Cloudflare Tunnel connector health, DNS/Access, ingress and origin health 
 ## Maintain this library
 
 Add each requirement once and update its row with commit, test or deployment evidence. In the repository, regenerate the three lists with `python3 scripts/build-doc-index.py`. Use `--check` in reviews to detect stale lists. Each indexed level-two or level-three heading and each numbered Figure or Table caption needs a preceding explicit Markdown anchor. Figures and tables are listed in document order.
+
+
+<a id="completion-review"></a>
+## Scope review and remaining gaps
+
+Reviewed 22 December 2026, Asia/Dhaka. The working branch is `shorbornoai-portable-gemini` in draft PR #2. Status below refers to specific evidence. No production readiness claim is made.
+
+| Requirements | Delivered and verified | Gap and reason |
+| --- | --- | --- |
+| R01–R03 · Portable core and bootstrap | Debian Compose, MCore identity, persistent workspace and no-install preflight. Revision `69e8b31` passed both architecture builds and one runtime smoke test. | Fresh Debian office/AWS/GCP startup, digest reuse, error-log acceptance and backup/restore require target-host tests. Docker is unavailable in the editing workspace. |
+| R04–R05 · SSH and network | Optional SSH configuration and documented host diagnostics. | Host login, transfer, host-key continuity, VPN, VLAN and firewall verification require approved hosts and network scope. |
+| R06 · Cloudflare Tunnel | Dedicated portable-box overlay and credential-free Cloudflare response fixture. | Active connector, DNS, Access, TLS and origin verification require access to the intended Cloudflare configuration. |
+| R07 · Providers and GitHub tools | Gemini, Groq and Cloudflare fixtures passed loopback HTTP checks. The manifest defines explicit Gemini, Groq, deferred Vertex, MCore MCP and Cloudflare profiles. GitHub tools target exists. | Live Gemini, live Groq adapter, service account setup and GitHub CLI/Copilot authentication remain pending. Provider selection is manual. |
+| R08 · WebCLI | Existing xterm.js frontend and Rust prototype. The Rust demo now binds to loopback, checks local browser origins, bounds WebSocket messages and sends fixed acknowledgments. | Rust compile and browser integration are unverified here. A real PTY, session lifecycle, remote identity and workspace isolation remain unimplemented. Keep this demo off public ingress. Blackbox lookup returned 404. |
+| R09 · Drive and knowledge agent | Drive sandbox contract and read-only defaults. Local fake-document endpoint passed enabled and disabled HTTP checks. | Live Drive reads and writes need scoped Google authorization. Agent runtime, PyTorch option and executable policy enforcement remain design work. |
+| R10 · Browser inference | Existing SboxDrive ONNX WASM probe referenced in the register. | Browser/device acceptance, WebGPU, Transformers.js and LiteRT remain pending. |
+| R11–R12 · Telemetry and tuning | Evidence topology and requested rate-limit and benchmark targets documented. | DNS-to-process collection, alert thresholds, live dashboards and pgvector/PyTorch tuning require running services and representative data. |
+| R13 · Release | SHA-256 inventory script passed binary, symlink and changed-commit checks. [CI inventory run](https://github.com/aminul-du/mcoreai-gcp-engine/actions/runs/50995007127) published an artifact for `167aaac`. | Exact-revision OCI signing, SBOM and deployment evidence remain pending. Registry publication requires the approved WIF configuration and release inputs. |
+| R14 · Blackbox reference | Recorded in architecture as a design reference. | Direct source/configuration and dev1 binding remain unverified. |
+| R15 · Repository and Library organization | README navigation and stack badges, machine-readable workspace manifest, and generated documentation index. | Library snapshot remains pinned to its original revision. Review repository visibility with the owner at the intended cutover. |
+| R16 · Local API, Goose and MCP | Local API and explicit MCP profile documented. | Optional Goose execution and live authenticated MCP checks remain pending. |
+| R17 · Worker release | Workflow ownership and promotion contract documented. | Implement delivery in the owning Worker repository and verify under the existing deployment hold. This draft does not publish or activate routes. |
+
+Continue independent work when an environment, credential or source is unavailable. Record each outstanding item with the actual missing dependency before marking it verified.
