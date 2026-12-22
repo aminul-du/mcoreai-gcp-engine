@@ -56,7 +56,7 @@ flowchart TD
 
 | ID | Requirement | Status and evidence |
 | --- | --- | --- |
-| R01 | Debian base, Compose YAML, amd64/arm64, same setup across office/home/AWS/GCP | Implemented in draft PR. Earlier lean Debian commit passed both builds and single-platform container smoke. Cross-host runtime and digest reuse remain unverified. |
+| R01 | Debian base, Compose YAML, amd64/arm64, same setup across office/home/AWS/GCP | Implemented in draft PR. PR revision `69e8b31` passed both builds and a single-platform non-root, read-only runtime smoke test. Cross-host runtime and digest reuse remain unverified. |
 | R02 | Fresh Debian single-command bootstrap and separate troubleshooting output | `setup.sh` exists with `--check` and `--up`, Compose validation and local health verification. Fresh host run and standalone error log remain unverified. |
 | R03 | MCore banner, AIS identity, Bash, persistent history and workspace, existing GitHub SSH identity | Configuration exists. Host checkout path is `/opt/workplace/mcore-ai-panel`. AIS label is branding. Release signing is a separate check. |
 | R04 | SSH client/server, AWS VPS transfer, host keys, service logs and restart | OpenSSH and optional loopback SSH service exist. Compose documents logs and restart. Live login, transfer and host handover are pending. |
@@ -78,6 +78,7 @@ flowchart TD
 ## Evidence and related projects
 
 
+- [PR revision `69e8b31` CI](https://github.com/aminul-du/mcoreai-gcp-engine/actions/runs/50991261927) passed amd64/arm64 builds and the single-platform UID/GID 10001:10001, read-only root filesystem, health and SIGTERM checks. The publication job was skipped.
 - [Draft PR #2](https://github.com/aminul-du/mcoreai-gcp-engine/pull/2)
 - [Implementation baseline ae7d9ac](https://github.com/aminul-du/mcoreai-gcp-engine/commit/ae7d9ac29cd628fb53412daabc84bb8e76f650bc)
 - [Earlier successful Debian build and runtime check](https://github.com/aminul-du/mcoreai-gcp-engine/actions/runs/50980275478)
