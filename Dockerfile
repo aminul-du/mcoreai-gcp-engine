@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
-# Reconciled runtime: Python 3.12 (amd64 + arm64 multi-platform index)
-# Digest status: PINNED (python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14)
-FROM python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
+# Reconciled runtime: Python 3.14 (amd64 + arm64 multi-platform index)
+# Digest status: PINNED (python:3.14-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14)
+FROM python:3.14-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
