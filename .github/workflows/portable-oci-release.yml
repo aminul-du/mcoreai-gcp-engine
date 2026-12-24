@@ -30,16 +30,16 @@ jobs:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Static checks (no __pycache__)
         run: |
           bash -n eco.sh
           python3 -m json.tool sovereign-config.json >/dev/null
           PYTHONDONTWRITEBYTECODE=1 python3 -c 'import pathlib; compile(pathlib.Path("app.py").read_text(encoding="utf-8"), "app.py", "exec")'
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
       - name: Build multi-arch OCI without publishing (amd64 + arm64)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: ./Dockerfile
@@ -47,7 +47,7 @@ jobs:
           push: false
           load: false
       - name: Build single-arch local image for non-root read-only smoke test
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: ./Dockerfile
@@ -140,7 +140,7 @@ jobs:
     env:
       VERTEX_ENABLED: ${{ inputs.vertex_enabled }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Guard Vertex billing gate
         if: ${{ inputs.vertex_enabled == true }}
         run: |
@@ -148,27 +148,27 @@ jobs:
           exit 1
       - id: auth
         if: ${{ !startsWith(inputs.image_ref, 'ghcr.io/') }}
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
           service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
-      - uses: google-github-actions/setup-gcloud@v2
+      - uses: google-github-actions/setup-gcloud@v3
         if: ${{ !startsWith(inputs.image_ref, 'ghcr.io/') }}
       - name: Configure Artifact Registry auth
         if: ${{ !startsWith(inputs.image_ref, 'ghcr.io/') }}
         run: gcloud auth configure-docker "$(echo "${{ inputs.image_ref }}" | cut -d'/' -f1)" --quiet
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
       - name: Login to GHCR
         if: ${{ startsWith(inputs.image_ref, 'ghcr.io/') }}
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and push immutable multi-arch OCI image
         id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: ./Dockerfile
