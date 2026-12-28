@@ -1,0 +1,84 @@
+name: ShorbornoAI console on GCP
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: shorborno-production
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: ais-approval
+    env:
+      PROJECT: project-12884862-2ba9-4048-b03
+      REGION: us-central1
+      SERVICE: shorborno-console
+      RUNTIME: ${{ vars.CONSOLE_RUNTIME_SA }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify release inputs
+        env:
+          PROVIDER: ${{ secrets.WIF_PROVIDER }}
+          ACCOUNT: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+        run: |
+          set -eu
+          : "${PROVIDER:?Missing WIF_PROVIDER}" "${ACCOUNT:?Missing WIF_SERVICE_ACCOUNT}" "${RUNTIME:?Missing CONSOLE_RUNTIME_SA}"
+          test -f apps/webcli/Dockerfile
+          test -f apps/webcli/app/layout.tsx
+          grep -q 'wss://' apps/webcli/app/page.tsx
+          if grep -Fq '127.0.0.1' apps/webcli/app/page.tsx; then exit 1; fi
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ env.PROJECT }}
+          workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Build console in Cloud Build
+        run: |
+          set -euo pipefail
+          gcloud artifacts repositories describe mcore --location="$REGION" --project="$PROJECT" >/dev/null
+          image="$REGION-docker.pkg.dev/$PROJECT/mcore/$SERVICE:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          digest=$(gcloud builds submit apps/webcli --project="$PROJECT" --region="$REGION" --tag="$image" --format='value(results.images[0].digest)')
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "IMAGE=${image%:*}@$digest" >> "$GITHUB_ENV"
+      - name: Test private revision and promote
+        run: |
+          set -euo pipefail
+          args=(--project="$PROJECT" --region="$REGION")
+          tag="test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          services=$(gcloud run services list "${args[@]}" --format='value(metadata.name)')
+          flags=()
+          if grep -Fxq "$SERVICE" <<< "$services"; then
+            flags+=(--no-traffic)
+            gcloud run services describe "$SERVICE" "${args[@]}" --format=json > "$RUNNER_TEMP/before.json"
+            jq -e '[.status.traffic[] | select(.percent==100)] | length==1' "$RUNNER_TEMP/before.json"
+            old=$(jq -r '.status.traffic[] | select(.percent==100) | .revisionName' "$RUNNER_TEMP/before.json")
+            echo "Previous revision: $old" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          gcloud run deploy "$SERVICE" "${args[@]}" "${flags[@]}" --image="$IMAGE" --service-account="$RUNTIME" --port=8080 --no-allow-unauthenticated --min-instances=0 --max-instances=2 --tag="$tag" --quiet
+          state=$(gcloud run services describe "$SERVICE" "${args[@]}" --format=json)
+          url=$(jq -er --arg t "$tag" '.status.traffic[] | select(.tag==$t) | .url' <<< "$state")
+          rev=$(jq -er --arg t "$tag" '.status.traffic[] | select(.tag==$t) | .revisionName' <<< "$state")
+          token=$(curl -fsS -H "Authorization: Bearer $(gcloud auth print-access-token)" -H 'Content-Type: application/json' -d "$(jq -n --arg a "$(jq -r .status.url <<< "$state")" '{audience:$a, includeEmail:true}')" "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/$DEPLOYER:generateIdToken" | jq -er .token)
+          echo "::add-mask::$token"
+          check() {
+            curl -fsS --max-time 30 --retry 2 -H "Authorization: Bearer $token" "$1/" -o "$RUNNER_TEMP/page"
+            grep -q 'ShorbornoAI' "$RUNNER_TEMP/page"
+          }
+          check "$url"
+          gcloud run services update-traffic "$SERVICE" "${args[@]}" --to-revisions="$rev=100"
+          if ! check "$(jq -r .status.url <<< "$state")"; then
+            if [[ -n "${old:-}" ]]; then
+              gcloud run services update-traffic "$SERVICE" "${args[@]}" --to-revisions="$old=100"
+            fi
+            exit 1
+          fi
+          echo "Private console verified: $rev ($IMAGE)" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          DEPLOYER: ${{ secrets.WIF_SERVICE_ACCOUNT }}
